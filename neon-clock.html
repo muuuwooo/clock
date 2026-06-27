@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON CLOCK</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff006e;
+      --neon-purple: #8b00ff;
+      --bg: #020209;
+    }
+
+    body {
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Orbitron', monospace;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* 背景グリッド */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+
+    /* 中央グロー */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(0, 245, 255, 0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+    }
+
+    /* タイトル */
+    .title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.6em;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      opacity: 0.6;
+      text-shadow: 0 0 10px var(--neon-cyan);
+    }
+
+    /* 時計メイン */
+    .clock-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-segment {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .digits {
+      display: flex;
+      gap: 4px;
+    }
+
+    .digit {
+      position: relative;
+      width: 80px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5rem;
+      font-weight: 900;
+      color: var(--neon-cyan);
+      text-shadow:
+        0 0 7px #fff,
+        0 0 10px #fff,
+        0 0 21px #fff,
+        0 0 42px var(--neon-cyan),
+        0 0 82px var(--neon-cyan),
+        0 0 92px var(--neon-cyan),
+        0 0 102px var(--neon-cyan),
+        0 0 151px var(--neon-cyan);
+      animation: flicker 6s infinite;
+    }
+
+    .digit::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      background: linear-gradient(180deg, rgba(0,245,255,0.08), transparent, rgba(0,245,255,0.08));
+      border-radius: 4px;
+    }
+
+    .label {
+      font-size: 0.55rem;
+      letter-spacing: 0.35em;
+      color: var(--neon-cyan);
+      opacity: 0.45;
+      text-transform: uppercase;
+    }
+
+    /* コロン */
+    .colon {
+      font-size: 4.5rem;
+      font-weight: 900;
+      color: var(--neon-pink);
+      line-height: 1;
+      padding-bottom: 28px;
+      text-shadow:
+        0 0 7px #fff,
+        0 0 10px #fff,
+        0 0 21px var(--neon-pink),
+        0 0 42px var(--neon-pink),
+        0 0 82px var(--neon-pink);
+      animation: blink 1s step-end infinite;
+    }
+
+    /* 秒数バー */
+    .seconds-bar-wrapper {
+      width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .seconds-track {
+      position: relative;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: visible;
+    }
+
+    .seconds-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--neon-purple), var(--neon-cyan));
+      box-shadow:
+        0 0 6px var(--neon-cyan),
+        0 0 14px var(--neon-cyan),
+        0 0 30px var(--neon-cyan);
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .seconds-fill::after {
+      content: '';
+      position: absolute;
+      right: -4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow:
+        0 0 6px #fff,
+        0 0 14px var(--neon-cyan),
+        0 0 28px var(--neon-cyan);
+    }
+
+    .seconds-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.45rem;
+      color: rgba(0, 245, 255, 0.25);
+      letter-spacing: 0.1em;
+    }
+
+    /* 日付 */
+    .date-display {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .date-part {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .date-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--neon-pink);
+      text-shadow:
+        0 0 7px #fff,
+        0 0 10px var(--neon-pink),
+        0 0 21px var(--neon-pink),
+        0 0 42px var(--neon-pink);
+    }
+
+    .date-label {
+      font-size: 0.4rem;
+      letter-spacing: 0.4em;
+      color: var(--neon-pink);
+      opacity: 0.4;
+      text-transform: uppercase;
+    }
+
+    .date-sep {
+      font-size: 1.2rem;
+      color: rgba(255, 0, 110, 0.3);
+      font-weight: 900;
+      padding-bottom: 14px;
+    }
+
+    .day-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      color: var(--bg);
+      background: var(--neon-cyan);
+      padding: 5px 14px;
+      border-radius: 999px;
+      box-shadow:
+        0 0 10px var(--neon-cyan),
+        0 0 25px var(--neon-cyan),
+        inset 0 0 8px rgba(255,255,255,0.3);
+      text-transform: uppercase;
+    }
+
+    /* アニメーション */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+
+    @keyframes flicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: 0.85; }
+    }
+
+    /* 装飾ライン */
+    .deco-lines {
+      position: absolute;
+      inset: -60px;
+      pointer-events: none;
+    }
+
+    .deco-lines span {
+      position: absolute;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+      height: 1px;
+      opacity: 0.15;
+    }
+
+    .deco-lines span:nth-child(1) { top: 0; left: 10%; right: 10%; }
+    .deco-lines span:nth-child(2) { bottom: 0; left: 10%; right: 10%; }
+
+    .deco-lines span:nth-child(3) {
+      width: 1px;
+      height: auto;
+      background: linear-gradient(180deg, transparent, var(--neon-pink), transparent);
+      opacity: 0.15;
+      top: 10%;
+      bottom: 10%;
+      left: 0;
+    }
+
+    .deco-lines span:nth-child(4) {
+      width: 1px;
+      height: auto;
+      background: linear-gradient(180deg, transparent, var(--neon-pink), transparent);
+      opacity: 0.15;
+      top: 10%;
+      bottom: 10%;
+      right: 0;
+    }
+
+    /* コーナー装飾 */
+    .corners {
+      position: absolute;
+      inset: -60px;
+      pointer-events: none;
+    }
+
+    .corners::before,
+    .corners::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+    }
+
+    .corners::before {
+      top: 0; left: 0;
+      border-top: 2px solid var(--neon-cyan);
+      border-left: 2px solid var(--neon-cyan);
+      box-shadow: -2px -2px 8px rgba(0,245,255,0.4), inset 2px 2px 8px rgba(0,245,255,0.1);
+    }
+
+    .corners::after {
+      bottom: 0; right: 0;
+      border-bottom: 2px solid var(--neon-cyan);
+      border-right: 2px solid var(--neon-cyan);
+      box-shadow: 2px 2px 8px rgba(0,245,255,0.4), inset -2px -2px 8px rgba(0,245,255,0.1);
+    }
+
+    .corners2 {
+      position: absolute;
+      inset: -60px;
+      pointer-events: none;
+    }
+
+    .corners2::before,
+    .corners2::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+    }
+
+    .corners2::before {
+      top: 0; right: 0;
+      border-top: 2px solid var(--neon-pink);
+      border-right: 2px solid var(--neon-pink);
+      box-shadow: 2px -2px 8px rgba(255,0,110,0.4);
+    }
+
+    .corners2::after {
+      bottom: 0; left: 0;
+      border-bottom: 2px solid var(--neon-pink);
+      border-left: 2px solid var(--neon-pink);
+      box-shadow: -2px 2px 8px rgba(255,0,110,0.4);
+    }
+
+    /* スキャンライン */
+    .scanline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(180deg, transparent, rgba(0,245,255,0.05), transparent);
+      animation: scan 8s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scan {
+      0% { top: -2px; }
+      100% { top: 100vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="scanline"></div>
+
+  <div class="wrapper">
+    <div class="title">System Time</div>
+
+    <div style="position: relative;">
+      <div class="deco-lines">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="corners"></div>
+      <div class="corners2"></div>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 40px 48px;">
+
+        <!-- 時刻表示 -->
+        <div class="clock-container">
+          <div class="time-segment">
+            <div class="digits">
+              <div class="digit" id="h1">0</div>
+              <div class="digit" id="h2">0</div>
+            </div>
+            <div class="label">Hours</div>
+          </div>
+
+          <div class="colon">:</div>
+
+          <div class="time-segment">
+            <div class="digits">
+              <div class="digit" id="m1">0</div>
+              <div class="digit" id="m2">0</div>
+            </div>
+            <div class="label">Minutes</div>
+          </div>
+
+          <div class="colon">:</div>
+
+          <div class="time-segment">
+            <div class="digits">
+              <div class="digit" id="s1">0</div>
+              <div class="digit" id="s2">0</div>
+            </div>
+            <div class="label">Seconds</div>
+          </div>
+        </div>
+
+        <!-- 秒プログレスバー -->
+        <div class="seconds-bar-wrapper">
+          <div class="seconds-track">
+            <div class="seconds-fill" id="secBar"></div>
+          </div>
+          <div class="seconds-labels">
+            <span>00</span><span>15</span><span>30</span><span>45</span><span>60</span>
+          </div>
+        </div>
+
+        <!-- 日付 -->
+        <div class="date-display">
+          <div class="date-part">
+            <div class="date-value" id="year">2025</div>
+            <div class="date-label">Year</div>
+          </div>
+          <div class="date-sep">/</div>
+          <div class="date-part">
+            <div class="date-value" id="month">01</div>
+            <div class="date-label">Month</div>
+          </div>
+          <div class="date-sep">/</div>
+          <div class="date-part">
+            <div class="date-value" id="day">01</div>
+            <div class="date-label">Day</div>
+          </div>
+          <div style="width: 24px;"></div>
+          <div class="day-badge" id="weekday">MON</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function tick() {
+      const now = new Date();
+      const h = pad(now.getHours());
+      const m = pad(now.getMinutes());
+      const s = pad(now.getSeconds());
+
+      document.getElementById('h1').textContent = h[0];
+      document.getElementById('h2').textContent = h[1];
+      document.getElementById('m1').textContent = m[0];
+      document.getElementById('m2').textContent = m[1];
+      document.getElementById('s1').textContent = s[0];
+      document.getElementById('s2').textContent = s[1];
+
+      const sec = now.getSeconds();
+      const ms = now.getMilliseconds();
+      const pct = ((sec + ms / 1000) / 60) * 100;
+      document.getElementById('secBar').style.width = pct + '%';
+
+      document.getElementById('year').textContent = now.getFullYear();
+      document.getElementById('month').textContent = pad(now.getMonth() + 1);
+      document.getElementById('day').textContent = pad(now.getDate());
+      document.getElementById('weekday').textContent = DAYS[now.getDay()];
+    }
+
+    tick();
+    setInterval(tick, 50);
+  </script>
+</body>
+</html>
